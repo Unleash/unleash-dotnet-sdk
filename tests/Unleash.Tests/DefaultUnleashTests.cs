@@ -104,5 +104,11 @@ namespace Unleash.Tests
             // Assert
             flags.First().Name.Should().Be("test-flag");
         }
+
+        [Test]
+        public void Reports_the_engines_spec_version()
+        {
+            DefaultUnleash.supportedSpecVersion.Should().Be(Yggdrasil.YggdrasilEngine.GetSpecVersion());
+        }
     }
 }
