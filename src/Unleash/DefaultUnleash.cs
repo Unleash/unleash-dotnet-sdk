@@ -29,7 +29,7 @@ namespace Unleash
 
         internal readonly MetricsService metrics;
 
-        public const string supportedSpecVersion = "6.1.0";
+        public static readonly string supportedSpecVersion = Yggdrasil.YggdrasilEngine.GetSpecVersion();
 
         ///// <summary>
         ///// Initializes a new instance of Unleash client.
