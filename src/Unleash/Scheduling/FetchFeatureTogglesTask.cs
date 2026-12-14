@@ -19,6 +19,7 @@ namespace Unleash.Scheduling
         private readonly YggdrasilEngine engine;
         private readonly bool throwOnInitialLoadFail;
         private bool ready = false;
+        private int refreshing = 0;
 
         // In-memory reference of toggles/etags
         internal string Etag { get; set; }
@@ -36,6 +37,23 @@ namespace Unleash.Scheduling
         }
 
         public async Task ExecuteAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref refreshing, 1) == 1)
+            {
+                return;
+            }
+
+            try
+            {
+                await RefreshAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref refreshing, 0);
+            }
+        }
+
+        private async Task RefreshAsync(CancellationToken cancellationToken)
         {
             var raiseReady = !ready;
             FetchTogglesResult result;
