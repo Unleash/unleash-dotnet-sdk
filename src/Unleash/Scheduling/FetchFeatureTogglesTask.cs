@@ -40,6 +40,7 @@ namespace Unleash.Scheduling
         {
             if (Interlocked.Exchange(ref refreshing, 1) == 1)
             {
+                Logger.Debug(() => "UNLEASH: Skipping feature refresh because the previous one is still running.");
                 return;
             }
 

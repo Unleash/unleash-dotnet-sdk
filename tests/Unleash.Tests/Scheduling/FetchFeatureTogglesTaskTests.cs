@@ -22,6 +22,8 @@ namespace Unleash.Tests.Scheduling
 
             var firstRefresh = task.ExecuteAsync(CancellationToken.None);
             var overlappingRefresh = task.ExecuteAsync(CancellationToken.None);
+            Assert.That(firstRefresh.IsCompleted, Is.False);
+            Assert.That(overlappingRefresh.IsCompleted, Is.True);
             fetchInProgress.SetResult(new FetchTogglesResult { HasChanged = true, State = State, Etag = "one" });
             await Task.WhenAll(firstRefresh, overlappingRefresh);
 
