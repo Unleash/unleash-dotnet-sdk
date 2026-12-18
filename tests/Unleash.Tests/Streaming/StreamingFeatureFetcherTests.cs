@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using NUnit.Framework;
 using LaunchDarkly.EventSource;
 using NUnit.Framework.Internal;
@@ -172,6 +173,7 @@ public class StreamingFeatureFetcherTests
         var streamingErrors = 0;
         var pollingSent = false;
         var updated = 0;
+        var errors = new ConcurrentQueue<string>();
         TaskCompletionSource updatesDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var server = GetStreamingPollingTestServer(
@@ -183,7 +185,6 @@ public class StreamingFeatureFetcherTests
             async context =>
             {
                 pollingSent = true;
-                updatesDone.SetResult();
                 await WriteState(context, 200, GetPollingState());
             }
         );
@@ -205,16 +206,20 @@ public class StreamingFeatureFetcherTests
         // Act
         var unleash = new DefaultUnleash(settings, callback: events =>
         {
-            events.TogglesUpdatedEvent = ev => { updated++; };
+            events.TogglesUpdatedEvent = ev =>
+            {
+                updated++;
+                updatesDone.TrySetResult();
+            };
+            events.ErrorEvent = ev => errors.Enqueue($"{ev.ErrorType}: {ev.Error}");
         });
 
-        await updatesDone.Task;
-        await Task.Delay(100);
+        await Task.WhenAny(updatesDone.Task, Task.Delay(TimeSpan.FromSeconds(30)));
         var enabled = unleash.IsEnabled("deltaFeature");
 
         // Assert
         Assert.That(streamingErrors, Is.EqualTo(5), "Has not attempted to connect 5 times before failing over");
-        Assert.That(updated, Is.EqualTo(1), "Has not received a polling update");
+        Assert.That(updated, Is.EqualTo(1), $"Has not received a polling update. Errors: {string.Join(" | ", errors)}");
         Assert.That(pollingSent == true, "Polling endpoint has not called");
         Assert.IsTrue(enabled, "Feature should be enabled after handling the message.");
     }

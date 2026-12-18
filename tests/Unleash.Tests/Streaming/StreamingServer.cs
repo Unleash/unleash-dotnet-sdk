@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Unleash.Tests;
 
@@ -109,6 +110,7 @@ internal static class StreamingServer
         random.GetBytes(rno);
         context.Response.StatusCode = statusCode;
         context.Response.Headers.ETag = $"\"etag:{BitConverter.ToInt32(rno, 0)}:v1\"";
-        await context.Response.WriteAsJsonAsync(state);
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsync(JsonSerializer.Serialize(state, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
     }
 }
